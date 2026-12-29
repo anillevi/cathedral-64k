@@ -113,3 +113,20 @@ Automated closed-loop art, audio, purity, and performance evolution ledger acros
   - **Act IV (`t=63s, 72s`):** Hard `rXZ > 6.5` spire bounding discontinuity combined with camera orbits inside `r=7.6..13.4` caused vertical spire wall slicing across the lens on two angles.
   - **Act V (`t=84s`):** Sculpted ruined Gothic cathedral (central spire + twin bell towers + lancet doorway + broken golden halo + island plinth) has a strong architectural silhouette, **but** grid-floor stars render as small squares, excessive warm horizon haze washes out dark contrast (`L=0.66, DR=0.51`), and credits text overlaps the bright tower top.
   - **Targets for Epoch 7:** Fix Act IV continuous spire bounds & inner camera orbit clearance; make Act V stars pinpoint circular points against deep midnight indigo sky with lower-framed dark cathedral silhouette and crisp shadowed credits above it; upgrade to a true 4-pass HDR FBO post-processing pipeline (half-res separable 9-tap bloom, ACES tonemap, chromatic aberration, subtle peripheral DoF, film grain, and FXAA-lite edge smoothing).
+
+---
+
+## Epoch 7 (`epoch-07`) — 4-Pass HDR Bloom Pipeline, FXAA-Lite, Act IV–V Fixes & Cinema Typography
+- **Status:** PASS (all gates)
+- **Packed Size:** `55,866 / 65,536 bytes` (85.24% utilization, `9,670 bytes` free)
+  - HTML/CSS: `4,043 B` | Shaders (Quad + Scene + Bloom + Post): `20,745 B` | JS: `30,972 B`
+- **Audio Stats:** Mastered Epoch 3 track (`Peak -2.58 dBFS`, `RMS -16.83 dBFS`, `BeatAlign 100.0%`).
+- **Frame-Budget Telemetry (SwiftShader 960×540):**
+  - Mean: `2234.80 ms` | P95: `2641.30 ms` | Max: `2874.10 ms` (uber-shader register pressure targeted by Epoch 8 `#define ACT_ID` specialization)
+- **Visual Diagnostics (31 keyframes, t=0..90s):**
+  - Mean DR: `0.7132` (+0.0141) | Sat Entropy: `2.745` (+0.127) | Max Black: `0.0%` | Max White: `0.0%`
+- **Visual Keyframe Critique:**
+  - Upgraded WebGL2 renderer to a true 4-pass HDR `RGBA16F` pipeline: full-res scene → half-res bright-extract + horizontal 9-tap Gaussian bloom → half-res vertical bloom → final composite with FXAA-lite edge smoothing, beat-reactive radial chromatic aberration, peripheral lens DoF softness, ACES tonemapping, and subtle 35mm film grain.
+  - **Act IV (`t=63s`):** Continuous Lipschitz-safe spire crown bounds (`r=12.8` & `19.5`) and inner camera orbits completely eliminated wall slicing; supernova plasma rings glow silkily against silhouetted obsidian spires.
+  - **Act V (`t=84s`):** Pinpoint circular twinkling stars against deep midnight-indigo sky, crisp dark ruined Gothic cathedral silhouette with glowing lancet portal and broken golden halo, and tracked golden title typography.
+  - **Refinements for Epoch 8:** Split uber-shader into 5 compile-time `#define ACT_ID` specialized WebGL2 programs to slash shader compilation/register pressure and frame times; add automated GLSL/CSS symbol-table size-coding in `scripts/pack.mjs` to reclaim KB; add Act I floating dust motes + Gothic rose-window tracery, Act IV crisp 3D orbital sparks, wider Act III tunnel bore (`t=48s`), and shift Act V credit lines slightly higher above the horizon glow for 100% text contrast.

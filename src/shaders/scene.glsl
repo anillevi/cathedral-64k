@@ -170,19 +170,27 @@ vec2 mapAct(vec3 p, int act) {
       res = opU(res, vec2(min(min(core, ring1), min(ring2, ring3)), 7.0));
     }
 
+    // Continuous Lipschitz-safe Crown of 12 Silhouetted Obsidian Cathedral Spires at r=12.8 & r=19.5
     float rXZ = length(p.xz);
-    if (rXZ > 6.5 && rXZ < 22.0) {
+    float crownBound = max(abs(rXZ - 12.8) - 2.4, p.y - 12.0);
+    if (crownBound < res.x) {
       vec3 cp = p;
       pModPolar(cp.xz, 12.0);
-      vec3 s1 = cp - vec3(9.6, 3.2, 0.0);
-      float taper = clamp((s1.y + 5.8) * 0.06, 0.0, 0.55);
+      vec3 s1 = cp - vec3(12.8, 3.6, 0.0);
+      float taper = clamp((s1.y + 6.0) * 0.055, 0.0, 0.55);
       float flute = 0.04 * cos(s1.z * 9.0);
-      float spire1 = sdBox(s1, vec3(0.76 - taper * 0.5, 7.4, 0.66 - taper * 0.4)) + flute;
-      float fin = sdBox(cp - vec3(8.3, 1.4, 0.0), vec3(1.1, 3.8, 0.16));
-      float spire2 = sdBox(cp - vec3(16.5, 5.8, 0.0), vec3(1.15, 11.0, 1.05));
-      res = opU(res, vec2(min(min(spire1, fin), spire2), 2.0));
-      float vein = sdBox(cp - vec3(8.80, 2.8, 0.0), vec3(0.045, 5.8, 0.07));
+      float spire1 = sdBox(s1, vec3(0.78 - taper * 0.45, 7.8, 0.68 - taper * 0.35)) + flute;
+      float fin = sdBox(cp - vec3(11.4, 1.2, 0.0), vec3(1.15, 3.6, 0.16));
+      res = opU(res, vec2(min(spire1, fin), 2.0));
+      float vein = sdBox(cp - vec3(11.96, 3.0, 0.0), vec3(0.05, 6.2, 0.08));
       res = opU(res, vec2(vein, 4.0));
+    }
+    float outerBound = max(abs(rXZ - 19.5) - 1.8, p.y - 18.0);
+    if (outerBound < res.x) {
+      vec3 op = p;
+      pModPolar(op.xz, 12.0);
+      float spire2 = sdBox(op - vec3(19.5, 6.5, 0.0), vec3(1.15, 11.5, 1.05));
+      res = opU(res, vec2(spire2, 2.0));
     }
 
   } else {
@@ -295,23 +303,29 @@ vec3 getSky(vec3 rd, int act) {
   } else if (act == 3) {
     cBot = vec3(0.11, 0.03, 0.025); cTop = vec3(0.015, 0.008, 0.045); sunCol = vec3(1.30, 0.70, 0.25);
   } else {
-    // Act V: Deep cobalt-indigo twilight zenith -> dusk violet -> warm sunset amber horizon
-    vec3 horiz = vec3(0.58, 0.26, 0.13);
-    vec3 mid = vec3(0.08, 0.05, 0.13);
-    vec3 zen = vec3(0.012, 0.022, 0.062);
-    vec3 col = mix(horiz, mid, smoothstep(0.0, 0.22, h));
-    col = mix(col, zen, smoothstep(0.16, 0.62, h));
-    // Warm sunset sun-disc glow right behind the distant cathedral horizon
+    // Act V: Deep velvet midnight-indigo zenith -> dusk plum -> tight warm ember-gold horizon
+    vec3 horiz = vec3(0.68, 0.28, 0.11);
+    vec3 mid = vec3(0.055, 0.032, 0.095);
+    vec3 zen = vec3(0.007, 0.013, 0.044);
+    vec3 col = mix(horiz, mid, smoothstep(0.0, 0.15, h));
+    col = mix(col, zen, smoothstep(0.11, 0.44, h));
+    // Concentrated sunset sun-disc glow right behind the distant cathedral horizon
     vec3 lDir = getLightDir(act);
     float sDot = max(dot(rd, lDir), 0.0);
-    col += vec3(1.25, 0.68, 0.30) * (pow(sDot, 42.0) * 1.1 + pow(sDot, 6.0) * 0.28);
-    // Crisp twinkling stars in the upper twilight sky
-    if (rd.y > 0.12) {
-      vec2 suv = floor(rd.xz / max(rd.y + 0.25, 0.2) * 85.0);
-      float st = hash21(suv);
-      if (st > 0.991) {
-        float tw = 0.55 + 0.45 * sin(uTime * 2.5 + st * 90.0);
-        col += vec3(0.85, 0.90, 1.0) * smoothstep(0.12, 0.45, rd.y) * tw * 0.85;
+    col += vec3(1.30, 0.65, 0.25) * (pow(sDot, 55.0) * 1.15 + pow(sDot, 12.0) * 0.20);
+    // Crisp pinpoint circular twinkling stars in the upper twilight sky
+    if (rd.y > 0.08) {
+      vec2 sp = rd.xz / max(rd.y + 0.35, 0.2) * 58.0;
+      vec2 id = floor(sp);
+      vec2 gv = fract(sp) - 0.5;
+      float st = hash21(id);
+      if (st > 0.965) {
+        vec2 jOff = vec2(hash21(id + 17.3), hash21(id + 41.7)) - 0.5;
+        float dStar = length(gv - jOff * 0.55);
+        float pt = smoothstep(0.11, 0.015, dStar);
+        float tw = 0.55 + 0.45 * sin(uTime * 2.4 + st * 120.0);
+        vec3 sCol = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.88, 0.72), fract(st * 19.7));
+        col += sCol * pt * smoothstep(0.08, 0.30, rd.y) * tw * 1.15;
       }
     }
     return col;
@@ -493,7 +507,7 @@ void main() {
       col = shadeHit(p, n, rd, matId, act, false);
     }
 
-    float fogDens = (act == 0) ? 0.0016 : (act == 1 ? 0.0012 : (act == 3 ? 0.0007 : (act == 4 ? 0.00055 : 0.0011)));
+    float fogDens = (act == 0) ? 0.0016 : (act == 1 ? 0.0012 : (act == 3 ? 0.00065 : (act == 4 ? 0.00022 : 0.0011)));
     col = mix(col, sky, clamp(1.0 - exp(-t * t * fogDens), 0.0, 1.0));
   }
 

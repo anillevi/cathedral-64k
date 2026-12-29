@@ -1,4 +1,4 @@
-// Main WebGL2 engine, FBO pipeline, transport, HUD toolbar, and deterministic seek API
+// Epoch 7 Main WebGL2 Engine: 4-Pass HDR FBO Pipeline (Scene -> Half-Res Separable Bloom H/V -> Post FX)
 (function () {
   const BYTE_COUNT = __BYTES__;
   const c = document.getElementById('c');
@@ -21,10 +21,7 @@
   const auditMode = params.get('audit') === '1' || seekParam !== null;
 
   const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  if (!gl) {
-    console.error('WebGL2 not available');
-    return;
-  }
+  if (!gl) { console.error('WebGL2 unavailable'); return; }
   const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
 
   function compile(type, src) {
@@ -51,59 +48,57 @@
   }
 
   const progScene = link(SHADER_QUAD_VERT, SHADER_SCENE_FRAG);
-  const progPost = link(SHADER_QUAD_VERT, SHADER_POST_FRAG);
+  const progBloom = link(SHADER_QUAD_VERT, SHADER_BLOOM_FRAG);
+  const progPost  = link(SHADER_QUAD_VERT, SHADER_POST_FRAG);
   const vao = gl.createVertexArray();
 
-  const uS = {};
-  ['uRes','uTime','uAct','uActT','uAudio1','uAudio2','uCamPos','uCamTgt','uCamRoll','uFov'].forEach(k => {
-    uS[k] = gl.getUniformLocation(progScene, k);
-  });
-  const uP = {};
-  ['uTex','uRes','uTime','uEnergy'].forEach(k => {
-    uP[k] = gl.getUniformLocation(progPost, k);
-  });
+  const uLocs = (p, ks) => { const m = {}; ks.forEach(k => (m[k] = gl.getUniformLocation(p, k))); return m; };
+  const uS = uLocs(progScene, ['uRes','uTime','uAct','uActT','uAudio1','uAudio2','uCamPos','uCamTgt','uCamRoll','uFov']);
+  const uB = uLocs(progBloom, ['uTex','uDir','uPass']);
+  const uP = uLocs(progPost,  ['uTex','uBloom','uRes','uTime','uEnergy','uKick','uAct']);
 
-  let fbo = null, fboTex = null, fbW = 0, fbH = 0;
+  let rtScene = null, rtBlmA = null, rtBlmB = null, fbW = 0, fbH = 0, bW = 0, bH = 0;
 
-  function resize() {
-    const dpr = auditMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
-    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
-    if (c.width === w && c.height === h && fbo) return;
-    c.width = o.width = w;
-    c.height = o.height = h;
-    fbW = w;
-    fbH = h;
-    if (fboTex) gl.deleteTexture(fboTex);
-    if (fbo) gl.deleteFramebuffer(fbo);
-    fboTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+  function makeRT(w, h) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(
-      gl.TEXTURE_2D, 0,
-      hasFloat ? gl.RGBA16F : gl.RGBA8,
-      fbW, fbH, 0, gl.RGBA,
-      hasFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
-      null
-    );
-    fbo = gl.createFramebuffer();
+    gl.texImage2D(gl.TEXTURE_2D, 0, hasFloat ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, hasFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+    const fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { fbo, tex };
+  }
+
+  function freeRT(rt) {
+    if (!rt) return;
+    gl.deleteTexture(rt.tex);
+    gl.deleteFramebuffer(rt.fbo);
+  }
+
+  function resize() {
+    const dpr = auditMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(2, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(2, Math.floor(window.innerHeight * dpr));
+    if (c.width === w && c.height === h && rtScene) return;
+    c.width = o.width = fbW = w;
+    c.height = o.height = fbH = h;
+    bW = Math.max(2, w >> 1);
+    bH = Math.max(2, h >> 1);
+    freeRT(rtScene); freeRT(rtBlmA); freeRT(rtBlmB);
+    rtScene = makeRT(fbW, fbH);
+    rtBlmA  = makeRT(bW, bH);
+    rtBlmB  = makeRT(bW, bH);
   }
 
   const synth = new SoundEngine();
   let curT = seekParam !== null ? clamp(seekParam, 0, DURATION) : 0;
-  let playing = false;
-  let playStartPerf = 0;
-  let playOffset = 0;
-  let hudVisible = !auditMode;
-  let lastFramePerf = performance.now();
-  let fpsSmooth = 60;
-  let lastRenderMs = 0;
+  let playing = false, playStartPerf = 0, playOffset = 0;
+  let hudVisible = !auditMode, lastFramePerf = performance.now(), fpsSmooth = 60, lastRenderMs = 0;
   const pxSync = new Uint8Array(4);
 
   function setHud(vis) {
@@ -130,8 +125,8 @@
 
     gl.bindVertexArray(vao);
 
-    // Pass 1: Raymarch scene into FBO
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    // Pass 1: HDR Raymarched Scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fbo);
     gl.viewport(0, 0, fbW, fbH);
     gl.useProgram(progScene);
     gl.uniform2f(uS.uRes, fbW, fbH);
@@ -146,16 +141,35 @@
     gl.uniform1f(uS.uFov, cam.fov);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // Pass 2: Post-processing to screen
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, c.width, c.height);
-    gl.useProgram(progPost);
+    // Pass 2: Half-Res Bright Extract + Horizontal Gaussian Bloom
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtBlmA.fbo);
+    gl.viewport(0, 0, bW, bH);
+    gl.useProgram(progBloom);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fboTex);
-    gl.uniform1i(uP.uTex, 0);
-    gl.uniform2f(uP.uRes, c.width, c.height);
+    gl.bindTexture(gl.TEXTURE_2D, rtScene.tex);
+    gl.uniform1i(uB.uTex, 0);
+    gl.uniform2f(uB.uDir, 1.0 / bW, 0.0);
+    gl.uniform1f(uB.uPass, 0.0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // Pass 3: Half-Res Vertical Gaussian Bloom
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtBlmB.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, rtBlmA.tex);
+    gl.uniform2f(uB.uDir, 0.0, 1.0 / bH);
+    gl.uniform1f(uB.uPass, 1.0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // Pass 4: Final Post-Processing Composite (FXAA-lite + CA + Bloom + ACES + Film Grain)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, fbW, fbH);
+    gl.useProgram(progPost);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rtScene.tex); gl.uniform1i(uP.uTex, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rtBlmB.tex);  gl.uniform1i(uP.uBloom, 1);
+    gl.uniform2f(uP.uRes, fbW, fbH);
     gl.uniform1f(uP.uTime, tc);
     gl.uniform1f(uP.uEnergy, env.energy);
+    gl.uniform1f(uP.uKick, env.kick);
+    gl.uniform1f(uP.uAct, info.act);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     if (auditMode) {
@@ -193,11 +207,8 @@
     sr.textContent = 'Playback paused';
   }
 
-  function togglePlay() {
-    if (playing) pausePlay(); else startPlay(curT);
-  }
+  function togglePlay() { if (playing) pausePlay(); else startPlay(curT); }
 
-  // Accessible toolbar roving tabindex fallback if native focusgroup is unsupported
   if (!('focusGroup' in HTMLElement.prototype)) {
     const items = Array.from(hud.querySelectorAll('button,input'));
     items.forEach((el, i) => (el.tabIndex = i ? -1 : 0));
@@ -232,8 +243,7 @@
     else document.exitFullscreen?.().catch(() => {});
   });
   scrub.addEventListener('input', () => {
-    const t = parseFloat(scrub.value);
-    curT = clamp(t, 0, DURATION);
+    curT = clamp(parseFloat(scrub.value), 0, DURATION);
     if (playing) startPlay(curT); else renderFrame(curT);
   });
 
@@ -255,18 +265,12 @@
     elFps.textContent = Math.round(fpsSmooth);
     if (playing) {
       curT = playOffset + (now - playStartPerf) / 1000;
-      if (curT >= DURATION) {
-        curT = DURATION;
-        renderFrame(curT);
-        pausePlay();
-      } else {
-        renderFrame(curT);
-      }
+      if (curT >= DURATION) { curT = DURATION; renderFrame(curT); pausePlay(); }
+      else renderFrame(curT);
     }
     requestAnimationFrame(loop);
   }
 
-  // Deterministic programmatic API for critic / seeking / offline audio render
   window.__D = {
     seek(t) {
       playing = false;
@@ -276,12 +280,8 @@
       const ms = renderFrame(curT);
       return { t: curT, act: getActInfo(curT).act, renderMs: ms, w: c.width, h: c.height };
     },
-    offline(sr) {
-      return synth.renderOffline(sr || 44100);
-    },
-    stats() {
-      return { bytes: BYTE_COUNT, duration: DURATION, w: c.width, h: c.height, renderMs: lastRenderMs };
-    }
+    offline(sr) { return synth.renderOffline(sr || 44100); },
+    stats() { return { bytes: BYTE_COUNT, duration: DURATION, w: c.width, h: c.height, renderMs: lastRenderMs }; }
   };
 
   setHud(hudVisible);

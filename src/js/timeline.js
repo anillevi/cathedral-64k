@@ -203,42 +203,42 @@ function getCamera(t, env) {
     const ang = lt * 0.42 + cut * 1.32;
     if (cut === 0) {
       // Hero low-angle across reflective dark water toward spires & supernova
-      pos = [Math.cos(ang) * 8.4, -0.4 + sub * 0.25, Math.sin(ang) * 8.4];
+      pos = [Math.cos(ang) * 7.8, -0.3 + sub * 0.25, Math.sin(ang) * 7.8];
       tgt = [0, 2.7, 0];
       roll = -0.05 + env.kick * 0.025;
       fov = 1.38 - env.kick * 0.05;
     } else if (cut === 1) {
-      // Dramatic mid-orbit framing core + rings + background spires
-      pos = [Math.cos(ang * 1.1) * 7.6, 2.5 + Math.sin(sub * 1.1) * 0.9, Math.sin(ang * 1.1) * 7.6];
+      // Dramatic mid-orbit framing core + rings + 12 background obsidian spires
+      pos = [Math.cos(ang * 1.1) * 6.8, 2.4 + Math.sin(sub * 1.1) * 0.85, Math.sin(ang * 1.1) * 6.8];
       tgt = [0, 2.5, 0];
-      roll = 0.10;
-      fov = 1.32 - env.kick * 0.05;
+      roll = 0.09;
+      fov = 1.30 - env.kick * 0.05;
     } else if (cut === 2) {
-      // High god's-eye plunging orbit over the obsidian crown & vortex
-      pos = [Math.cos(ang) * 9.0, 7.6 - sub * 0.55, Math.sin(ang) * 9.0];
+      // High god's-eye plunging orbit inside crown looking down into vortex
+      pos = [Math.cos(ang) * 8.4, 7.6 - sub * 0.55, Math.sin(ang) * 8.4];
       tgt = [0, 2.2, 0];
-      roll = -0.09;
-      fov = 1.36;
+      roll = -0.08;
+      fov = 1.35;
     } else if (cut === 3) {
-      // Silhouette corridor framing the supernova past monumental spires
-      pos = [Math.cos(ang * 0.8) * 13.4, 1.5 + sub * 0.3, Math.sin(ang * 0.8) * 13.4];
-      tgt = [0.5, 2.7, 0];
+      // Wide interior amphitheater angle showcasing spire crown + supernova
+      pos = [Math.cos(ang * 0.85) * 9.4, 1.2 + sub * 0.35, Math.sin(ang * 0.85) * 9.4];
+      tgt = [0.4, 2.7, 0];
       roll = 0.06;
-      fov = 1.62 - env.kick * 0.05;
+      fov = 1.48 - env.kick * 0.05;
     } else {
-      // Heroic wide pullback as the supernova climaxes
-      const rad = 8.0 + sub * 1.15;
+      // Heroic orbital pullback as the supernova climaxes
+      const rad = 7.2 + sub * 0.65;
       pos = [Math.cos(ang) * rad, 1.8 + sub * 0.45, Math.sin(ang) * rad];
       tgt = [0, 2.6, 0];
       roll = Math.sin(sub) * 0.07;
-      fov = 1.35;
+      fov = 1.34;
     }
   } else {
-    // Act V: Majestic calm pullback over glassy mirror sea toward distant ruined cathedral & twilight sky
-    pos = [Math.sin(lt * 0.10) * 1.8, 0.35 + u * 2.1, -3.5 + u * 13.5];
-    tgt = [0, 4.6 + u * 1.8, -24.0];
+    // Act V: Majestic calm pullback framing ruined cathedral in lower horizon beneath starry twilight sky
+    pos = [Math.sin(lt * 0.10) * 1.6, 0.25 + u * 1.5, -2.5 + u * 14.5];
+    tgt = [0, 6.2 + u * 2.0, -24.0];
     roll = 0;
-    fov = 1.55;
+    fov = 1.48;
   }
   return { pos, tgt, roll, fov };
 }
