@@ -1,7 +1,9 @@
-// Timeline, Act scheduling, Camera Splines, and Analytical Audio Envelope Sync
+// Shared 90-second Musical Score, Deterministic Envelopes, Act Choreography & Camera Rig
 const DURATION = 90.0;
 const BPM = 120.0;
-const BEAT_SEC = 60.0 / BPM; // 0.5s
+const BEAT_SEC = 60.0 / BPM; // 0.500s per beat, 0.125s per 16th note
+const STEP_SEC = BEAT_SEC * 0.25;
+
 const ACTS = [
   { id: 0, roman: 'I',   name: 'EMERGENCE',      start: 0,  end: 18 },
   { id: 1, roman: 'II',  name: 'THE MECHANISM',  start: 18, end: 36 },
@@ -9,6 +11,47 @@ const ACTS = [
   { id: 3, roman: 'IV',  name: 'SUPERNOVA',      start: 56, end: 76 },
   { id: 4, roman: 'V',   name: 'QUIET HORIZON',  start: 76, end: 90 }
 ];
+
+// 4-bar chord progressions per act (MIDI note arrays: [root, fifth, third, ninth/seventh])
+const CHORDS = [
+  // Act I: D minor9 -> Bb maj7 -> F maj9 -> Asus4
+  [[38, 50, 57, 64, 65], [34, 46, 53, 57, 62], [41, 53, 60, 64, 67], [33, 45, 52, 57, 62]],
+  // Act II: Dm -> C/E -> Bb -> A7sus4
+  [[38, 50, 57, 60, 65], [36, 48, 55, 60, 64], [34, 46, 53, 58, 62], [33, 45, 52, 57, 64]],
+  // Act III: Dm9 -> Bbmaj7 -> Fmaj9 -> C6/9
+  [[38, 50, 57, 64, 69], [34, 46, 53, 62, 65], [41, 53, 60, 67, 69], [36, 48, 55, 62, 67]],
+  // Act IV: Supernova Anthem (Dm -> Bb -> F -> C -> Gm -> Dm -> Bb -> A)
+  [[38, 50, 57, 65, 69], [34, 46, 53, 62, 69], [41, 53, 60, 65, 72], [36, 48, 55, 64, 71]],
+  // Act V: Quiet Horizon (Dsus2 -> Bbmaj7#11 -> Gsus2 -> Dsus2)
+  [[38, 50, 57, 64, 69], [34, 46, 53, 64, 69], [43, 55, 62, 69, 74], [38, 50, 57, 64, 74]]
+];
+
+// Rhythmic 16-step patterns per act (1 = accent, 0.6 = ghost, 0 = rest)
+const KICK_PAT = [
+  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], // Act I
+  [1,0,0,0, 1,0,0,0, 1,0,0,0.6, 1,0,0,0], // Act II
+  [1,0,0,0, 1,0,0,0.5, 1,0,0.6,0, 1,0,0,0], // Act III
+  [1,0,0,0.5, 1,0,0,0, 1,0,0.6,0, 1,0,0.5,0], // Act IV
+  [0.5,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]  // Act V heartbeat
+];
+
+const SNARE_PAT = [
+  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+  [0,0,0,0, 0.85,0,0,0, 0,0,0,0, 0.9,0,0.35,0],
+  [0,0,0,0, 1.0,0,0,0, 0,0,0,0, 1.0,0,0,0.4],
+  [0,0,0,0, 1.0,0,0,0.35, 0,0,0,0, 1.0,0,0.45,0.35],
+  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+];
+
+// 16-step melodic motif intervals (semitones above D4 = 62) for Acts III & IV lead
+const LEAD_A3 = [0,-1,3,-1, 7,-1,5,3, 2,-1,-2,-1, 0,-1,-1,-1,  5,-1,7,-1, 10,-1,9,7, 5,-1,3,-1, 2,-1,-1,-1];
+const LEAD_A4 = [12,-1,10,12, 15,-1,14,12, 10,-1,7,-1, 12,-1,10,7,  8,-1,10,12, 15,-1,17,15, 14,-1,12,10, 12,-1,-1,-1];
+
+// 16-step clockwork arp indices into current chord + octaves
+const ARP_IDX = [0,2,3,4, 2,4,3,1, 0,3,4,2, 4,3,2,1];
+
+// Sparse FM glass chime steps in Act I & V
+const CHIME_NOTES = [69, 74, 76, 77, 81, 74, 72, 69, 76, 81, 86, 81];
 
 function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
 function smoothstep(a, b, x) {
@@ -34,56 +77,95 @@ function getActInfo(t) {
   return { act: last.id, roman: last.roman, name: last.name, actT: 1, localT: last.end - last.start };
 }
 
-// Analytical audio envelopes matching the synth score deterministically at any time t
+function getStepHitDecay(t, pat, decayRate) {
+  const stepF = t / STEP_SEC;
+  const curStep = Math.floor(stepF);
+  let val = 0;
+  // Look back up to 6 sixteenth-steps for exact smooth release envelope
+  for (let k = 0; k < 6; k++) {
+    const s = curStep - k;
+    if (s < 0) break;
+    const st = s * STEP_SEC;
+    const act = getActInfo(st).act;
+    const vel = pat[act][s & 15];
+    if (vel > 0) {
+      const dt = t - st;
+      if (dt >= 0) {
+        const e = vel * Math.exp(-dt * decayRate);
+        if (e > val) val = e;
+      }
+    }
+  }
+  return val;
+}
+
+// Analytical envelopes locked 1:1 to SCORE for deterministic seeking & shader uniforms
 function getAudioEnvelopes(t) {
-  const info = getActInfo(t);
-  const beat = t / BEAT_SEC;
-  const beatFrac = beat - Math.floor(beat);
-  const halfFrac = (beat * 2) - Math.floor(beat * 2);
-  const step16 = Math.floor(beat * 4);
-  const step16Frac = (beat * 4) - step16;
+  const tc = clamp(t, 0, DURATION);
+  const info = getActInfo(tc);
   const act = info.act;
+  const beat = tc / BEAT_SEC;
+  const beatFrac = beat - Math.floor(beat);
+  const stepF = tc / STEP_SEC;
+  const stepFrac = stepF - Math.floor(stepF);
 
-  let kick = 0, snare = 0, bass = 0, arp = 0, pad = 0, lead = 0;
+  const kick = getStepHitDecay(tc, KICK_PAT, 9.5);
+  const snare = getStepHitDecay(tc, SNARE_PAT, 12.0);
 
+  let bass = 0, arp = 0, pad = 0, lead = 0;
   if (act === 0) {
-    // Act I: sparse drone + chimes
-    pad = 0.35 + 0.25 * Math.sin(t * 0.35);
-    bass = 0.4 + 0.2 * Math.sin(t * 0.5);
-    arp = Math.exp(-halfFrac * 6.0) * 0.45;
+    const swell = smoothstep(0.0, 0.25, info.actT);
+    pad = 0.28 + 0.32 * swell + 0.12 * Math.sin(tc * 0.45);
+    bass = 0.38 + 0.22 * swell + 0.1 * Math.sin(tc * 0.6);
+    const chimeFrac = (tc / 1.5) - Math.floor(tc / 1.5);
+    arp = Math.exp(-chimeFrac * 3.2) * 0.55;
   } else if (act === 1) {
-    // Act II: pulsing kick + clockwork arp
-    kick = Math.exp(-beatFrac * 7.5);
-    snare = (Math.floor(beat) % 2 === 1) ? Math.exp(-beatFrac * 10.0) * 0.6 : 0;
-    arp = Math.exp(-step16Frac * 5.0) * (0.55 + 0.45 * ((step16 % 4 === 0) ? 1 : 0.6));
-    bass = 0.5 + 0.4 * Math.exp(-beatFrac * 4.0);
-    pad = 0.45;
+    bass = 0.45 + 0.45 * Math.exp(-((beat * 2) % 1) * 5.0);
+    arp = Math.exp(-stepFrac * 6.5) * (0.65 + 0.35 * ((Math.floor(stepF) % 4 === 0) ? 1 : 0.6));
+    pad = 0.42 + 0.2 * info.actT;
+    lead = 0.15 * smoothstep(0.6, 1.0, info.actT);
   } else if (act === 2) {
-    // Act III: full swell
-    kick = Math.exp(-beatFrac * 7.0);
-    snare = (Math.floor(beat) % 2 === 1) ? Math.exp(-beatFrac * 9.0) * 0.85 : 0;
-    arp = Math.exp(-step16Frac * 4.5) * 0.75;
-    bass = 0.65 + 0.3 * Math.exp(-beatFrac * 3.5);
-    pad = 0.75 + 0.2 * Math.sin(t * 0.4);
-    lead = 0.55 + 0.45 * Math.sin(beat * 0.75);
+    bass = 0.58 + 0.35 * Math.exp(-((beat * 2) % 1) * 4.5);
+    arp = Math.exp(-stepFrac * 5.5) * 0.8;
+    pad = 0.72 + 0.2 * Math.sin(tc * 0.5);
+    const lStep = Math.floor(beat * 2) % LEAD_A3.length;
+    lead = (LEAD_A3[lStep] >= 0 ? 0.85 : 0.35) * (0.7 + 0.3 * Math.exp(-((beat * 2) % 1) * 3.0));
   } else if (act === 3) {
-    // Act IV: supernova climax
-    kick = Math.exp(-beatFrac * 6.5) * 1.1;
-    snare = (Math.floor(beat) % 2 === 1) ? Math.exp(-beatFrac * 8.5) : 0;
-    arp = Math.exp(-step16Frac * 4.0) * 0.95;
-    bass = 0.8 + 0.2 * kick;
-    pad = 0.85;
-    lead = 0.75 + 0.25 * Math.sin(beat * 1.5);
+    bass = 0.75 + 0.25 * kick;
+    arp = Math.exp(-stepFrac * 4.8) * 0.95;
+    pad = 0.88;
+    const lStep = Math.floor(beat * 2) % LEAD_A4.length;
+    lead = (LEAD_A4[lStep] >= 0 ? 1.0 : 0.55) * (0.75 + 0.25 * Math.exp(-((beat * 2) % 1) * 2.8));
   } else {
-    // Act V: quiet horizon
-    const fade = 1.0 - smoothstep(0.65, 1.0, info.actT) * 0.6;
-    pad = 0.55 * fade;
-    bass = 0.3 * fade;
-    arp = Math.exp(-halfFrac * 5.0) * 0.35 * fade;
+    const tail = 1.0 - smoothstep(0.75, 1.0, info.actT) * 0.45;
+    pad = (0.62 - 0.15 * info.actT) * tail;
+    bass = (0.35 + 0.2 * kick) * tail;
+    const chimeFrac = (tc / 1.5) - Math.floor(tc / 1.5);
+    arp = Math.exp(-chimeFrac * 2.8) * 0.48 * tail;
+    lead = 0.22 * (1.0 - info.actT);
   }
 
-  const energy = clamp(0.18 * kick + 0.14 * snare + 0.22 * bass + 0.16 * arp + 0.15 * pad + 0.15 * lead, 0, 1.2);
-  return { kick, snare, bass, arp, pad, lead, energy, beatPhase: beatFrac };
+  // Impact boost on Act transitions (18, 36, 56, 76)
+  let impact = 0;
+  for (let i = 1; i < ACTS.length; i++) {
+    const d = tc - ACTS[i].start;
+    if (d >= 0 && d < 1.5) impact = Math.max(impact, Math.exp(-d * 3.5));
+  }
+
+  const energy = clamp(
+    0.22 * kick + 0.14 * snare + 0.20 * bass + 0.16 * arp + 0.14 * pad + 0.14 * lead + 0.28 * impact,
+    0, 1.25
+  );
+  return {
+    kick: clamp(kick + impact * 0.5, 0, 1.2),
+    snare,
+    bass,
+    arp,
+    pad,
+    lead,
+    energy,
+    beatPhase: beatFrac
+  };
 }
 
 function getCamera(t, env) {

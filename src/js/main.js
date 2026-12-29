@@ -118,6 +118,14 @@
     const tc = clamp(t, 0, DURATION);
     const info = getActInfo(tc);
     const env = getAudioEnvelopes(tc);
+    if (playing && !auditMode) {
+      const live = synth.sampleLiveBands();
+      if (live) {
+        env.bass = env.bass * 0.65 + live.sub * 0.55;
+        env.arp = env.arp * 0.70 + live.hi * 0.50;
+        env.energy = clamp(env.energy * 0.75 + (live.sub + live.mid + live.hi) * 0.22, 0, 1.25);
+      }
+    }
     const cam = getCamera(tc, env);
 
     gl.bindVertexArray(vao);
