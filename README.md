@@ -4,6 +4,16 @@
 
 ![Epoch 1 vs Final Master Comparison](gallery/epoch1_vs_final.png)
 
+## What Is This? (In Plain English)
+
+**Cathedral of Last Light** is a 90-second animated short film with its own original soundtrack—all packed into a single file smaller than a low-resolution profile photo, with no video file, no MP3, and no internet connection required.
+
+Normally, a 90-second movie with 3D visuals and music takes tens of megabytes because it stores millions of pixels and sound waves. Instead of storing a recording, this project stores a tiny **56-kilobyte recipe**—about the size of a 10-page Word document. The moment you open the file in a web browser, your computer uses pure math to sculpt the 3D worlds, paint the lighting, and synthesize every musical instrument live from scratch: a flooded gothic cathedral with sunbeams, a giant spinning clockwork vault, a glowing crystal tunnel, an exploding star, and a quiet starry horizon.
+
+- **Smaller than a single photo:** One smartphone photo is roughly **50× to 100× larger** than this entire 90-second film and soundtrack combined (`56 KB` vs. `3–5 MB`).
+- **Zero pre-made ingredients:** There are no saved images, 3D models, fonts, or recorded instruments anywhere inside the file—every stone pillar, water ripple, beam of light, drum hit, and choir note is calculated live from mathematical equations.
+- **Refined like a movie studio on autopilot:** Rather than generating the film once, an automated critic inspected 31 still frames and analyzed the full 90-second soundtrack after every draft—flagging flat lighting, muddy audio, or camera obstructions—and iteratively improved the film across **9 saved milestones** from Draft 1 to the Final Cut.
+
 ## Quick Start & Controls
 
 - **Watch immediately:** Open [`dist/demo.html`](dist/demo.html) (or [`index.html`](index.html)) in any WebGL2-capable browser and click **ENTER & PLAY**.
