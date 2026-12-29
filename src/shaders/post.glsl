@@ -56,7 +56,10 @@ void main() {
   // Multi-pass silky Gaussian bloom + subtle peripheral lens DoF softness
   vec3 blm = texture(uBloom, vUv).rgb;
   col = mix(col, max(col, blm * 0.95), smoothstep(0.55, 1.65, r2) * 0.14);
-  col += blm * (0.52 + 0.16 * uEnergy);
+  // Subtle beat-locked Act cut energy pulse at 18s, 36s, 56s, 76s
+  float dCut = min(min(abs(uTime - 18.0), abs(uTime - 36.0)), min(abs(uTime - 56.0), abs(uTime - 76.0)));
+  float cutPulse = exp(-dCut * 6.5) * 0.14;
+  col += blm * (0.52 + 0.16 * uEnergy + cutPulse * 1.4) + vec3(1.0, 0.86, 0.64) * cutPulse;
 
   // ACES Filmic Tonemapping with clean contrast curve
   col = aces(col * 1.14);
@@ -67,8 +70,8 @@ void main() {
   // Gamma encode
   col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
 
-  // Fine 35mm cinema film grain (weighted stronger in mid-shadows, clean in highlights)
-  float grain = (ign(gl_FragCoord.xy + fract(uTime * 11.7) * 97.0) - 0.5) * 0.022;
+  // Whisper-fine 35mm cinema film grain (clean organic texture without halftone artifacts)
+  float grain = (ign(gl_FragCoord.xy + fract(uTime * 17.3) * 113.0) - 0.5) * 0.013;
   col += grain * (1.0 - col * 0.65);
 
   // Subtle perceptual shadow floor after gamma (preserves deep obsidian blacks with 0% clipping)

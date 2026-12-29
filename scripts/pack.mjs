@@ -101,7 +101,8 @@ function minifyJS(code) {
       if (i >= n || out.length === 0) continue;
       const l = out[out.length - 1], r = code[i];
       if (hasNl) {
-        if (/[A-Za-z0-9_$)\]'"}`+-]/.test(l) && /[A-Za-z0-9_$(\['"`~!-]/.test(r)) out += '\n';
+        if (/[A-Za-z0-9_$)\]'"}`+-]/.test(l) && /[A-Za-z0-9_$(\['"`~!-]/.test(r) && l !== ';' && l !== '{' && l !== ',') out += '\n';
+        else if (isId(l) && isId(r)) out += ' ';
       } else if (isId(l) && isId(r)) out += ' ';
       else if ((l === '+' && r === '+') || (l === '-' && r === '-') || (l === '/' && r === '/')) out += ' ';
       continue;

@@ -13,11 +13,13 @@ float ign(vec2 p) {
 #if ACT_ID == 1
 float sdFractalVault(vec3 p, float pulse) {
   vec3 q = p;
+  mat2 rXY = rot(0.32 + pulse * 0.04);
+  const mat2 rYZ = mat2(0.9838, -0.1790, 0.1790, 0.9838);
   float s = 1.0;
   for (int i = 0; i < 3; i++) {
     q = abs(q) - vec3(1.55, 1.35 + pulse * 0.08, 1.45);
-    q.xy *= rot(0.32 + pulse * 0.04);
-    q.yz *= rot(0.18);
+    q.xy *= rXY;
+    q.yz *= rYZ;
     q *= 1.42;
     s *= 1.42;
   }
@@ -25,11 +27,10 @@ float sdFractalVault(vec3 p, float pulse) {
 }
 
 float sdGearRing(vec3 p, float r, float w, float thick, float teeth, float angle) {
-  float dz = abs(p.z) - thick - 0.1;
-  float dr = abs(length(p.xy) - r) - (w + 0.65);
-  if (max(dz, dr) > 0.85) return max(dz, dr);
-  p.xy *= rot(angle);
   float rxy = length(p.xy);
+  float bd = max(abs(p.z) - thick - 0.08, abs(rxy - r) - (w + 0.65));
+  if (bd > 0.35) return bd;
+  p.xy *= rot(angle);
   float outerRing = max(abs(rxy - r) - w, abs(p.z) - thick);
   float innerRing = max(abs(rxy - (r - 0.62)) - w * 0.42, abs(p.z) - thick * 0.72);
   vec3 tp = p;
@@ -114,7 +115,7 @@ vec2 map(vec3 p) {
 
   vec3 fq = vec3(p.x, p.y - 0.6, mod(p.z + 4.0, 8.0) - 4.0);
   float rxy = length(fq.xy);
-  if (rxy > 3.9) {
+  if (rxy > 4.15) {
     float vault = max(sdFractalVault(fq, kick), -(rxy - 4.7));
     vec3 bq = fq;
     pModPolar(bq.xy, 8.0);
@@ -533,34 +534,32 @@ void main() {
     col = mix(col, sky, clamp(1.0 - exp(-t * t * fogDens), 0.0, 1.0));
   }
 
-  // Per-act specialized 12-step Volumetric Pass + Floating Embers (Act I) & Orbital Plasma Sparks (Act IV)
+  // Per-act specialized 14-step velvety Volumetric Pass + Floating Embers (Act I) & Orbital Sparks (Act IV)
 #if ACT_ID < 4
-  float jit = ign(gl_FragCoord.xy);
+  float jit = ign(gl_FragCoord.xy + floor(uTime * 24.0) * 5.588238);
   float vMax = min(hitDist, (ACT_ID == 3) ? 24.0 : 32.0);
-  float vStep = vMax / 12.0;
+  float vStep = vMax / 14.0;
   vec3 volSum = vec3(0.0);
-  for (int k = 0; k < 12; k++) {
+  for (int k = 0; k < 14; k++) {
     float vt = (float(k) + jit) * vStep;
     vec3 vp = uCamPos + rd * vt;
 #if ACT_ID == 0
     float beamZ = mod(vp.z + 4.0, 8.0) - 4.0;
     float slant = vp.x - (vp.y - 2.6) * 0.72;
-    float shaft = exp(-beamZ * beamZ * 0.62) * exp(-slant * slant * 0.26) * smoothstep(-2.2, 0.5, vp.y);
-    float mist = 0.55 + 0.35 * gyroid(vp * 0.45 + vec3(0.0, -uTime * 0.2, uTime * 0.1));
-    // Rising golden cathedral dust motes shimmering inside light shafts
-    vec3 mp = vp * 1.15 - vec3(0.0, uTime * 0.35, 0.0);
-    vec3 mid = floor(mp);
-    float mote = smoothstep(0.11, 0.02, length(fract(mp) - 0.5)) * step(0.88, hash31(mid));
-    volSum += vec3(1.25, 0.82, 0.38) * (shaft * mist * 0.048 + mote * (0.25 + shaft * 1.6) * 0.18) * vStep;
+    float shaft = exp(-beamZ * beamZ * 0.60) * exp(-slant * slant * 0.25) * smoothstep(-2.2, 0.5, vp.y);
+    float mist = 0.58 + 0.32 * gyroid(vp * 0.42 + vec3(0.0, -uTime * 0.2, uTime * 0.1));
+    vec3 mp = vp * 0.92 - vec3(0.0, uTime * 0.30, 0.0);
+    float mote = smoothstep(0.16, 0.03, length(fract(mp) - 0.5)) * step(0.90, hash31(floor(mp)));
+    volSum += vec3(1.26, 0.84, 0.40) * (shaft * mist * 0.048 + mote * (0.20 + shaft * 1.4) * 0.12) * vStep;
 #elif ACT_ID == 1
     float rAx = length(vp.xy - vec2(0.0, 0.6));
     float haze = exp(-rAx * rAx * 0.30) * (0.35 + 0.55 * uAudio1.x);
-    volSum += vec3(1.15, 0.58, 0.20) * haze * vStep * 0.012;
+    volSum += vec3(1.15, 0.58, 0.20) * haze * vStep * 0.011;
 #elif ACT_ID == 2
     float rAx = length(vp.xy - vec2(0.0, 1.6));
     float wisp = exp(-rAx * rAx * 0.24) * (0.5 + 0.5 * sin(vp.z * 0.6 - uTime * 1.4));
     vec3 cV = mix(vec3(0.16, 0.75, 1.05), vec3(0.72, 0.32, 1.05), 0.5 + 0.5 * sin(vp.z * 0.25 + uTime));
-    volSum += cV * wisp * vStep * 0.013;
+    volSum += cV * wisp * vStep * 0.012;
 #else
     vec3 sp = vp - vec3(0.0, 2.5, 0.0);
     float r = length(sp);
@@ -569,12 +568,10 @@ void main() {
     float angA = atan(dir.z, dir.x);
     float angB = asin(clamp(dir.y, -1.0, 1.0));
     float streak = pow(0.5 + 0.5 * sin(angA * 14.0 + uTime * 0.8) * cos(angB * 10.0 - uTime * 0.6), 5.0);
-    // Crisp 3D orbital plasma ember sparks racing outward around the supernova
     vec3 pk = sp; pk.xz *= rot(uTime * 0.35);
-    vec3 pc = floor(pk * 0.85);
-    float spark = smoothstep(0.10, 0.015, length(fract(pk * 0.85) - 0.5)) * step(0.90, hash31(pc)) * exp(-r * 0.14);
+    float spark = smoothstep(0.15, 0.025, length(fract(pk * 0.72) - 0.5)) * step(0.92, hash31(floor(pk * 0.72))) * exp(-r * 0.14);
     vec3 pCol = mix(vec3(1.38, 0.52, 0.14), vec3(1.85, 1.32, 0.68), streak);
-    volSum += pCol * (corona * (0.34 + streak * 0.58) * 0.056 + spark * 0.42) * vStep;
+    volSum += pCol * (corona * (0.34 + streak * 0.56) * 0.052 + spark * 0.28) * vStep;
 #endif
   }
   col += volSum * (0.90 + 0.25 * uAudio2.x);
