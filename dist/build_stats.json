@@ -1,15 +1,15 @@
 {
-  "totalBytes": 50383,
+  "totalBytes": 52279,
   "limitBytes": 65536,
-  "remainingBytes": 15153,
-  "utilizationPct": 76.88,
+  "remainingBytes": 13257,
+  "utilizationPct": 79.77,
   "components": {
     "htmlCss": 4043,
     "quadVert": 189,
-    "sceneFrag": 16129,
+    "sceneFrag": 18024,
     "postFrag": 833,
     "bloomFrag": 0,
-    "jsTimeline": 5587,
+    "jsTimeline": 5588,
     "jsSynth": 13622,
     "jsOverlay": 1592,
     "jsMain": 8310

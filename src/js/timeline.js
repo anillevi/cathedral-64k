@@ -203,41 +203,42 @@ function getCamera(t, env) {
     const ang = lt * 0.42 + cut * 1.32;
     if (cut === 0) {
       // Hero low-angle across reflective dark water toward spires & supernova
-      pos = [Math.cos(ang) * 7.6, -0.6 + sub * 0.28, Math.sin(ang) * 7.6];
+      pos = [Math.cos(ang) * 8.4, -0.4 + sub * 0.25, Math.sin(ang) * 8.4];
       tgt = [0, 2.7, 0];
-      roll = -0.06 + env.kick * 0.025;
-      fov = 1.42 - env.kick * 0.06;
+      roll = -0.05 + env.kick * 0.025;
+      fov = 1.38 - env.kick * 0.05;
     } else if (cut === 1) {
-      // Dramatic mid-orbit grazing the tilted plasma accretion rings
-      pos = [Math.cos(ang * 1.15) * 5.8, 2.2 + Math.sin(sub * 1.1) * 1.0, Math.sin(ang * 1.15) * 5.8];
+      // Dramatic mid-orbit framing core + rings + background spires
+      pos = [Math.cos(ang * 1.1) * 7.6, 2.5 + Math.sin(sub * 1.1) * 0.9, Math.sin(ang * 1.1) * 7.6];
       tgt = [0, 2.5, 0];
-      roll = 0.12;
-      fov = 1.28 - env.kick * 0.05;
+      roll = 0.10;
+      fov = 1.32 - env.kick * 0.05;
     } else if (cut === 2) {
       // High god's-eye plunging orbit over the obsidian crown & vortex
-      pos = [Math.cos(ang) * 8.2, 7.4 - sub * 0.55, Math.sin(ang) * 8.2];
-      tgt = [0, 2.1, 0];
-      roll = -0.10;
-      fov = 1.38;
+      pos = [Math.cos(ang) * 9.0, 7.6 - sub * 0.55, Math.sin(ang) * 9.0];
+      tgt = [0, 2.2, 0];
+      roll = -0.09;
+      fov = 1.36;
     } else if (cut === 3) {
       // Silhouette corridor framing the supernova past monumental spires
-      pos = [Math.cos(ang * 0.8) * 13.0, 1.4 + sub * 0.3, Math.sin(ang * 0.8) * 13.0];
-      tgt = [0.6, 2.8, 0];
-      roll = 0.07;
-      fov = 1.65 - env.kick * 0.06;
+      pos = [Math.cos(ang * 0.8) * 13.4, 1.5 + sub * 0.3, Math.sin(ang * 0.8) * 13.4];
+      tgt = [0.5, 2.7, 0];
+      roll = 0.06;
+      fov = 1.62 - env.kick * 0.05;
     } else {
       // Heroic wide pullback as the supernova climaxes
-      const rad = 6.8 + sub * 1.15;
-      pos = [Math.cos(ang) * rad, 1.6 + sub * 0.45, Math.sin(ang) * rad];
+      const rad = 8.0 + sub * 1.15;
+      pos = [Math.cos(ang) * rad, 1.8 + sub * 0.45, Math.sin(ang) * rad];
       tgt = [0, 2.6, 0];
-      roll = Math.sin(sub) * 0.08;
+      roll = Math.sin(sub) * 0.07;
       fov = 1.35;
     }
   } else {
-    pos = [Math.sin(lt * 0.1) * 1.5, 1.4 + u * 2.8, 4.0 + u * 11.0];
-    tgt = [0, 2.8 + u * 0.8, -14.0];
+    // Act V: Majestic calm pullback over glassy mirror sea toward distant ruined cathedral & twilight sky
+    pos = [Math.sin(lt * 0.10) * 1.8, 0.35 + u * 2.1, -3.5 + u * 13.5];
+    tgt = [0, 4.6 + u * 1.8, -24.0];
     roll = 0;
-    fov = 1.65;
+    fov = 1.55;
   }
   return { pos, tgt, roll, fov };
 }

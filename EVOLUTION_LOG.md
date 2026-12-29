@@ -96,3 +96,20 @@ Automated closed-loop art, audio, purity, and performance evolution ledger acros
   - **Act III (`t=36..54s`):** Non-Euclidean helical warped cathedral ribs with procedural thin-film spectral iridescence and levitating crystal reliquaries look striking, **but** one orb passes very close to the camera at `t=45s` and additive haze lifts shadows too high.
   - **Act IV (`t=57..75s`):** Turbulent supernova plasma core, 3 braided rings, and 12 silhouetted obsidian cathedral spires work dramatically (`t=69s` reaches `DR=0.87`), **but** white-noise jitter produces visible speckle grain on `t=63s` and excessive volumetric haze washes out dark space contrast (`DR` dips to `0.44` on close shots).
   - **Targets for Epoch 6:** Sculpt Act V (ruined Gothic cathedral silhouette + broken halo over dark twilight mirror sea + starfield); replace white-noise volumetric jitter with interleaved gradient noise; lower haze floor for deep chiaroscuro contrast (`DR > 0.72` target); add camera-proximity clearance for Act III orbs; tighten raymarch/reflection/shadow step counts to cut SwiftShader frame time.
+
+---
+
+## Epoch 6 (`epoch-06`) — Sculpted Act V Cathedral Silhouette, IGN Volumetrics & Chiaroscuro Contrast
+- **Status:** PASS (all gates)
+- **Packed Size:** `52,279 / 65,536 bytes` (79.77% utilization, `13,257 bytes` free)
+  - HTML/CSS: `4,043 B` | Shaders: `19,046 B` | JS Timeline/Synth/Overlay/Main: `29,112 B`
+- **Audio Stats:** Mastered Epoch 3 track (`Peak -2.58 dBFS`, `RMS -16.83 dBFS`, `BeatAlign 100.0%`).
+- **Frame-Budget Telemetry (SwiftShader 960×540):**
+  - Mean: `1997.68 ms` | P95: `2434.85 ms` | Max: `2546.90 ms`
+- **Visual Diagnostics (31 keyframes, t=0..90s):**
+  - Mean DR: `0.6991` (+0.1261 over Epoch 5) | Sat Entropy: `2.618` (+0.222) | Max Black: `0.0%` | Max White: `0.0%`
+- **Visual Keyframe Critique:**
+  - **Acts I–III:** Interleaved-gradient-noise volumetrics eliminated grainy speckle, deepened shadows, and pushed Act I–II DR to `~0.70`. Act III (`t=45s`) with camera-clearance gating is now completely free of lens-clipping and showcases rich thin-film iridescent crystal ribs and receding haloed reliquaries.
+  - **Act IV (`t=63s, 72s`):** Hard `rXZ > 6.5` spire bounding discontinuity combined with camera orbits inside `r=7.6..13.4` caused vertical spire wall slicing across the lens on two angles.
+  - **Act V (`t=84s`):** Sculpted ruined Gothic cathedral (central spire + twin bell towers + lancet doorway + broken golden halo + island plinth) has a strong architectural silhouette, **but** grid-floor stars render as small squares, excessive warm horizon haze washes out dark contrast (`L=0.66, DR=0.51`), and credits text overlaps the bright tower top.
+  - **Targets for Epoch 7:** Fix Act IV continuous spire bounds & inner camera orbit clearance; make Act V stars pinpoint circular points against deep midnight indigo sky with lower-framed dark cathedral silhouette and crisp shadowed credits above it; upgrade to a true 4-pass HDR FBO post-processing pipeline (half-res separable 9-tap bloom, ACES tonemap, chromatic aberration, subtle peripheral DoF, film grain, and FXAA-lite edge smoothing).
