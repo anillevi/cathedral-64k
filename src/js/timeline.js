@@ -178,31 +178,61 @@ function getCamera(t, env) {
   let fov = 1.5;
 
   if (info.act === 0) {
-    pos = [Math.sin(lt * 0.14) * 1.2, 0.8 + u * 2.1, 8.0 - lt * 1.15];
-    tgt = [Math.sin(lt * 0.08) * 0.5, 2.2 + u * 1.1, pos[2] - 12.0];
-    roll = Math.sin(lt * 0.12) * 0.04;
+    pos = [Math.sin(lt * 0.14) * 1.1, 0.7 + u * 2.1, 8.0 - lt * 1.15];
+    tgt = [Math.sin(lt * 0.08) * 0.4, 2.3 + u * 1.0, pos[2] - 12.0];
+    roll = Math.sin(lt * 0.12) * 0.035;
     fov = 1.55;
   } else if (info.act === 1) {
-    const a = lt * 0.25;
-    pos = [Math.sin(a) * 1.4, 0.5 + Math.cos(a * 0.7) * 0.9, 6.0 - lt * 1.45];
-    tgt = [0, 0.4 + env.kick * 0.12, pos[2] - 10.0];
-    roll = Math.sin(a * 0.5) * 0.12;
-    fov = 1.4;
+    // Smooth unobstructed center-corridor sweep through hollow clockwork gears
+    const a = lt * 0.24;
+    pos = [Math.sin(a) * 0.95, 0.6 + Math.cos(a * 0.7) * 0.55, 6.0 - lt * 1.48];
+    tgt = [Math.sin(a * 0.5) * 0.3, 0.6 + env.kick * 0.08, pos[2] - 12.5];
+    roll = Math.sin(a * 0.6) * 0.14;
+    fov = 1.42 - env.kick * 0.05;
   } else if (info.act === 2) {
+    // Flowing non-Euclidean cathedral glide with subtle roll matching tunnel twist
     const a = lt * 0.22;
-    pos = [Math.sin(a) * 1.8, 1.4 + Math.sin(lt * 0.31) * 0.9, 6.0 - lt * 1.35];
-    tgt = [Math.cos(a * 0.8) * 0.8, 1.5, pos[2] - 11.0];
-    roll = Math.sin(lt * 0.18) * 0.16;
-    fov = 1.35;
+    pos = [Math.sin(a) * 1.15, 1.5 + Math.sin(lt * 0.32) * 0.65, 6.0 - lt * 1.38];
+    tgt = [Math.cos(a * 0.7) * 0.55, 1.65, pos[2] - 11.5];
+    roll = Math.sin(lt * 0.20) * 0.22;
+    fov = 1.36;
   } else if (info.act === 3) {
-    const cut = Math.floor(lt / 4.0) % 4;
-    const ang = lt * 0.55 + cut * 1.57;
-    const rad = (cut === 1) ? 4.8 : (cut === 3 ? 8.5 : 6.4);
-    const h = (cut === 2) ? 4.2 : 1.6 + Math.sin(lt * 0.8) * 1.0;
-    pos = [Math.cos(ang) * rad, h, Math.sin(ang) * rad];
-    tgt = [0, 1.5, 0];
-    roll = ((cut % 2) ? 0.08 : -0.08) + env.kick * 0.03;
-    fov = (cut === 1) ? 1.2 : 1.45;
+    // Beat-synced 5-angle Supernova choreography (cuts every 4.0s = 2 bars)
+    const cut = Math.floor(lt / 4.0) % 5;
+    const sub = lt - Math.floor(lt / 4.0) * 4.0;
+    const ang = lt * 0.42 + cut * 1.32;
+    if (cut === 0) {
+      // Hero low-angle across reflective dark water toward spires & supernova
+      pos = [Math.cos(ang) * 7.6, -0.6 + sub * 0.28, Math.sin(ang) * 7.6];
+      tgt = [0, 2.7, 0];
+      roll = -0.06 + env.kick * 0.025;
+      fov = 1.42 - env.kick * 0.06;
+    } else if (cut === 1) {
+      // Dramatic mid-orbit grazing the tilted plasma accretion rings
+      pos = [Math.cos(ang * 1.15) * 5.8, 2.2 + Math.sin(sub * 1.1) * 1.0, Math.sin(ang * 1.15) * 5.8];
+      tgt = [0, 2.5, 0];
+      roll = 0.12;
+      fov = 1.28 - env.kick * 0.05;
+    } else if (cut === 2) {
+      // High god's-eye plunging orbit over the obsidian crown & vortex
+      pos = [Math.cos(ang) * 8.2, 7.4 - sub * 0.55, Math.sin(ang) * 8.2];
+      tgt = [0, 2.1, 0];
+      roll = -0.10;
+      fov = 1.38;
+    } else if (cut === 3) {
+      // Silhouette corridor framing the supernova past monumental spires
+      pos = [Math.cos(ang * 0.8) * 13.0, 1.4 + sub * 0.3, Math.sin(ang * 0.8) * 13.0];
+      tgt = [0.6, 2.8, 0];
+      roll = 0.07;
+      fov = 1.65 - env.kick * 0.06;
+    } else {
+      // Heroic wide pullback as the supernova climaxes
+      const rad = 6.8 + sub * 1.15;
+      pos = [Math.cos(ang) * rad, 1.6 + sub * 0.45, Math.sin(ang) * rad];
+      tgt = [0, 2.6, 0];
+      roll = Math.sin(sub) * 0.08;
+      fov = 1.35;
+    }
   } else {
     pos = [Math.sin(lt * 0.1) * 1.5, 1.4 + u * 2.8, 4.0 + u * 11.0];
     tgt = [0, 2.8 + u * 0.8, -14.0];

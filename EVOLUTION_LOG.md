@@ -79,3 +79,20 @@ Automated closed-loop art, audio, purity, and performance evolution ledger acros
   - **Act I (`t=0..15s`):** Fluted brutalist piers, stepped plinths/capitals, Gothic pointed lancet arches, clerestory bays, volumetric diagonal god-rays, and planar water reflections with golden caustics read with strong monumental depth.
   - **Act II (`t=18..33s`):** Toothed brass gears, glowing gyroscopic astrolabe, and folding fractal vault walls look dramatic (`t=24s`), **but** long gear spokes crossing the center bore clip near the camera at `t=21s, 27s, 30s`.
   - **Targets for Epoch 5:** Hollow out Act II gear centers so the flight corridor is 100% unobstructed; deeply sculpt Act III (non-Euclidean warped crystal cathedral, thin-film iridescence, volumetric caustics) and Act IV (astrophysical supernova plasma core, braided accretion rings, silhouetted obsidian spires, particle light-streaks, multi-angle beat cuts); optimize SDF bounding volumes & adaptive raymarch epsilon to slash frame time.
+
+---
+
+## Epoch 5 (`epoch-05`) — Sculpted Acts III–IV, Hollow Clockwork Corridor & 5-Angle Beat Cuts
+- **Status:** PASS (all gates)
+- **Packed Size:** `50,383 / 65,536 bytes` (76.88% utilization, `15,153 bytes` free)
+  - HTML/CSS: `4,043 B` | Shaders: `17,151 B` | JS Timeline/Synth/Overlay/Main: `29,111 B`
+- **Audio Stats:** Mastered Epoch 3 track (`Peak -2.58 dBFS`, `RMS -16.83 dBFS`, `BeatAlign 100.0%`).
+- **Frame-Budget Telemetry (SwiftShader 960×540):**
+  - Mean: `1906.93 ms` | P95: `2205.55 ms` | Max: `2244.10 ms`
+- **Visual Diagnostics (31 keyframes, t=0..90s):**
+  - Mean DR: `0.5730` | Sat Entropy: `2.396` | Max Black: `0.0%` | Max White: `0.0%`
+- **Visual Keyframe Critique:**
+  - **Act II (`t=18..33s`):** Hollowing out the toothed brass gears completely eliminated all camera spoke-clipping; every frame now frames concentric rotating clockwork rings and the floating astrolabe down the axis.
+  - **Act III (`t=36..54s`):** Non-Euclidean helical warped cathedral ribs with procedural thin-film spectral iridescence and levitating crystal reliquaries look striking, **but** one orb passes very close to the camera at `t=45s` and additive haze lifts shadows too high.
+  - **Act IV (`t=57..75s`):** Turbulent supernova plasma core, 3 braided rings, and 12 silhouetted obsidian cathedral spires work dramatically (`t=69s` reaches `DR=0.87`), **but** white-noise jitter produces visible speckle grain on `t=63s` and excessive volumetric haze washes out dark space contrast (`DR` dips to `0.44` on close shots).
+  - **Targets for Epoch 6:** Sculpt Act V (ruined Gothic cathedral silhouette + broken halo over dark twilight mirror sea + starfield); replace white-noise volumetric jitter with interleaved gradient noise; lower haze floor for deep chiaroscuro contrast (`DR > 0.72` target); add camera-proximity clearance for Act III orbs; tighten raymarch/reflection/shadow step counts to cut SwiftShader frame time.
