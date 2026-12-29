@@ -235,10 +235,10 @@ function getCamera(t, env) {
     }
   } else {
     // Act V: Majestic calm pullback framing ruined cathedral in lower horizon beneath starry twilight sky
-    pos = [Math.sin(lt * 0.10) * 1.6, 0.25 + u * 1.5, -2.5 + u * 14.5];
-    tgt = [0, 6.2 + u * 2.0, -24.0];
+    pos = [Math.sin(lt * 0.10) * 1.6, 0.25 + u * 1.4, -2.0 + u * 14.5];
+    tgt = [0, 6.8 + u * 2.1, -24.0];
     roll = 0;
-    fov = 1.48;
+    fov = 1.46;
   }
   return { pos, tgt, roll, fov };
 }

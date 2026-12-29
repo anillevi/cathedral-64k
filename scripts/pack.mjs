@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Epoch 8 Aggressive Size-Coding Packer & Minifier (GLSL symbol table + CSS + JS + HTML -> <= 65,536 B)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -7,31 +8,52 @@ const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
 const LIMIT = 65536;
 
-function read(rel) {
-  return fs.readFileSync(path.join(SRC, rel), 'utf8');
-}
+const read = rel => fs.readFileSync(path.join(SRC, rel), 'utf8');
+const exists = rel => fs.existsSync(path.join(SRC, rel));
 
-function exists(rel) {
-  return fs.existsSync(path.join(SRC, rel));
+// Safe GLSL internal identifier shortening table (reclaims ~2.5 KB across shaders & uniform lookups!)
+const GLSL_RENAMES = [
+  ['calcSoftShadow', 'cS'], ['calcNormal', 'cN'], ['calcAO', 'cA'],
+  ['sdFractalVault', 'fV'], ['sdGearRing', 'gR'], ['sdBoxFrame', 'bF'],
+  ['sdOctahedron', 'sO'], ['sdCylinder', 'sC'], ['sdTorus', 'sT'], ['sdBox', 'sB'],
+  ['causticPattern', 'cP'], ['waterNormal', 'wN'], ['thinFilm', 'tF'],
+  ['ggxSpec', 'gS'], ['pModPolar', 'pP'], ['getLightDir', 'gL'],
+  ['getSky', 'gK'], ['shadeHit', 'sH'], ['getCam', 'gC'], ['sampleSrc', 'sQ'],
+  ['gyroid', 'gy'], ['fragColor', 'oC'], ['vUv', 'vU'],
+  ['uAudio1', 'u1'], ['uAudio2', 'u2'], ['uCamPos', 'uP'], ['uCamTgt', 'uT'],
+  ['uCamRoll', 'uR'], ['uEnergy', 'uN'], ['uBloom', 'uB'], ['uActT', 'uA'],
+  ['uKick', 'uK'], ['uTime', 'uM'], ['uRes', 'uE'], ['uFov', 'uF'],
+  ['uTex', 'uX'], ['uDir', 'uD'], ['uPass', 'uS'], ['uAct', 'uI'],
+];
+
+function applyRenames(str, pairs, isJs) {
+  let out = str;
+  for (const [from, to] of pairs) {
+    if (isJs) {
+      // Only rename uniform string keys & property accesses (.uRes / 'uRes') in main.js
+      if (from.startsWith('u')) {
+        out = out.replace(new RegExp(`(['"])${from}\\1`, 'g'), `$1${to}$1`);
+        out = out.replace(new RegExp(`\\.${from}\\b`, 'g'), `.${to}`);
+      }
+    } else {
+      out = out.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
+    }
+  }
+  return out;
 }
 
 function minifyGLSL(code) {
-  // Remove block comments
   let s = code.replace(/\/\*[\s\S]*?\*\//g, '');
-  // Process line by line to preserve preprocessor directives
+  s = applyRenames(s, GLSL_RENAMES, false);
   const lines = s.split('\n');
   const out = [];
   let buf = [];
 
   function flushBuf() {
     if (!buf.length) return;
-    let chunk = buf.join(' ');
-    chunk = chunk.replace(/\s+/g, ' ').trim();
-    // Remove whitespace around operators/punctuation safely
+    let chunk = buf.join(' ').replace(/\s+/g, ' ').trim();
     chunk = chunk.replace(/\s*([{}()[\];,?:=<>+\-*/%&|^!~])\s*/g, '$1');
-    // Restore needed spaces after keywords or between identifiers
     chunk = chunk.replace(/\b(return|const|in|out|inout|uniform|struct|else|highp|mediump|lowp|precision|float|int|uint|bool|vec2|vec3|vec4|ivec2|ivec3|ivec4|mat2|mat3|mat4|void|sampler2D)\b(?=[A-Za-z0-9_])/g, '$1 ');
-    // Shorten float literals like 0.0 -> .0 and 1.0 -> 1. where safe
     chunk = chunk.replace(/\b0\.(\d+)/g, '.$1');
     chunk = chunk.replace(/(\d)\.0\b(?![0-9eE])/g, '$1.');
     if (chunk) out.push(chunk);
@@ -39,7 +61,6 @@ function minifyGLSL(code) {
   }
 
   for (let line of lines) {
-    // Strip // comments
     const idx = line.indexOf('//');
     if (idx !== -1) line = line.slice(0, idx);
     const trimmed = line.trim();
@@ -55,78 +76,37 @@ function minifyGLSL(code) {
   return out.join('\n');
 }
 
-// Conservative zero-dependency JS minifier preserving strings, templates, and regexes
 function minifyJS(code) {
   let out = '';
   const n = code.length;
   let i = 0;
-  let prevTok = '';
-
-  function isId(ch) {
-    return /[A-Za-z0-9_$]/.test(ch);
-  }
+  const isId = ch => /[A-Za-z0-9_$]/.test(ch);
 
   while (i < n) {
-    const ch = code[i];
-    const next = code[i + 1] || '';
-
-    // Single-line comment
-    if (ch === '/' && next === '/') {
-      i += 2;
-      while (i < n && code[i] !== '\n') i++;
-      continue;
-    }
-    // Block comment
-    if (ch === '/' && next === '*') {
-      i += 2;
-      while (i < n && !(code[i] === '*' && code[i + 1] === '/')) i++;
-      i += 2;
-      continue;
-    }
-    // Strings and template literals
+    const ch = code[i], next = code[i + 1] || '';
+    if (ch === '/' && next === '/') { i += 2; while (i < n && code[i] !== '\n') i++; continue; }
+    if (ch === '/' && next === '*') { i += 2; while (i < n && !(code[i] === '*' && code[i + 1] === '/')) i++; i += 2; continue; }
     if (ch === "'" || ch === '"' || ch === '`') {
-      const q = ch;
-      out += ch;
-      i++;
+      const q = ch; out += ch; i++;
       while (i < n) {
-        const c = code[i];
-        out += c;
-        i++;
-        if (c === '\\' && i < n) {
-          out += code[i++];
-        } else if (c === q) {
-          break;
-        }
+        const c = code[i++]; out += c;
+        if (c === '\\' && i < n) out += code[i++];
+        else if (c === q) break;
       }
-      prevTok = 'str';
       continue;
     }
-    // Whitespace
     if (/\s/.test(ch)) {
-      let hasNewline = false;
-      while (i < n && /\s/.test(code[i])) {
-        if (code[i] === '\n') hasNewline = true;
-        i++;
-      }
+      let hasNl = false;
+      while (i < n && /\s/.test(code[i])) { if (code[i] === '\n') hasNl = true; i++; }
       if (i >= n || out.length === 0) continue;
-      const lastChar = out[out.length - 1];
-      const nextChar = code[i];
-      if (hasNewline) {
-        // Keep newline if ASI could matter
-        if (/[A-Za-z0-9_$)\]'"}`+-]/.test(lastChar) && /[A-Za-z0-9_$(\['"`~!-]/.test(nextChar)) {
-          out += '\n';
-        }
-      } else if (isId(lastChar) && isId(nextChar)) {
-        out += ' ';
-      } else if ((lastChar === '+' && nextChar === '+') || (lastChar === '-' && nextChar === '-')) {
-        out += ' ';
-      } else if (lastChar === '/' && nextChar === '/') {
-        out += ' ';
-      }
+      const l = out[out.length - 1], r = code[i];
+      if (hasNl) {
+        if (/[A-Za-z0-9_$)\]'"}`+-]/.test(l) && /[A-Za-z0-9_$(\['"`~!-]/.test(r)) out += '\n';
+      } else if (isId(l) && isId(r)) out += ' ';
+      else if ((l === '+' && r === '+') || (l === '-' && r === '-') || (l === '/' && r === '/')) out += ' ';
       continue;
     }
     out += ch;
-    prevTok = ch;
     i++;
   }
   return out.trim();
@@ -135,25 +115,28 @@ function minifyJS(code) {
 function minifyHTML(html) {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<style>([\s\S]*?)<\/style>/, (_, css) =>
+      '<style>' + css.replace(/\s+/g, ' ').replace(/\s*([{:;,}])\s*/g, '$1').replace(/;}/g, '}').trim() + '</style>'
+    )
     .replace(/>\s+</g, '><')
-    .replace(/\n\s*/g, '\n')
+    .replace(/\n\s*/g, '')
     .trim();
 }
 
 function build() {
   const htmlRaw = read('index.html');
   const quadVert = minifyGLSL(read('shaders/quad.vert'));
-  const commonGlsl = read('shaders/common.glsl');
-  const sceneFrag = minifyGLSL(commonGlsl + '\n' + read('shaders/scene.glsl'));
+  const sceneFrag = minifyGLSL(read('shaders/common.glsl') + '\n' + read('shaders/scene.glsl'));
   const postFrag = minifyGLSL(read('shaders/post.glsl'));
   const hasBloom = exists('shaders/bloom.glsl');
   const bloomFrag = hasBloom ? minifyGLSL(read('shaders/bloom.glsl')) : '';
 
+  const mainRaw = applyRenames(read('js/main.js'), GLSL_RENAMES, true);
   const jsParts = [
     ['timeline.js', read('js/timeline.js')],
     ['synth.js', read('js/synth.js')],
     ['overlay.js', read('js/overlay.js')],
-    ['main.js', read('js/main.js')],
+    ['main.js', mainRaw],
   ];
 
   const shaderBundle =
@@ -168,11 +151,9 @@ function build() {
   const htmlMin = minifyHTML(htmlRaw);
   const template = htmlMin.replace('/*__SCRIPT__*/', jsCombined);
 
-  // Converge exact byte count embedded into __BYTES__
   let finalHtml = template.replace(/__BYTES__/g, '00000');
   for (let iter = 0; iter < 4; iter++) {
-    const byteLen = Buffer.byteLength(finalHtml, 'utf8');
-    finalHtml = template.replace(/__BYTES__/g, String(byteLen));
+    finalHtml = template.replace(/__BYTES__/g, String(Buffer.byteLength(finalHtml, 'utf8')));
   }
 
   const totalBytes = Buffer.byteLength(finalHtml, 'utf8');

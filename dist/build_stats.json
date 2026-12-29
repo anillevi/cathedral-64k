@@ -1,17 +1,17 @@
 {
-  "totalBytes": 55866,
+  "totalBytes": 56298,
   "limitBytes": 65536,
-  "remainingBytes": 9670,
-  "utilizationPct": 85.24,
+  "remainingBytes": 9238,
+  "utilizationPct": 85.9,
   "components": {
-    "htmlCss": 4043,
-    "quadVert": 189,
-    "sceneFrag": 18407,
-    "postFrag": 1603,
-    "bloomFrag": 546,
+    "htmlCss": 4016,
+    "quadVert": 187,
+    "sceneFrag": 18865,
+    "postFrag": 1523,
+    "bloomFrag": 486,
     "jsTimeline": 5590,
     "jsSynth": 13622,
-    "jsOverlay": 2489,
-    "jsMain": 9271
+    "jsOverlay": 2490,
+    "jsMain": 9278
   }
 }

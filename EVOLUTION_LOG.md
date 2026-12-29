@@ -130,3 +130,19 @@ Automated closed-loop art, audio, purity, and performance evolution ledger acros
   - **Act IV (`t=63s`):** Continuous Lipschitz-safe spire crown bounds (`r=12.8` & `19.5`) and inner camera orbits completely eliminated wall slicing; supernova plasma rings glow silkily against silhouetted obsidian spires.
   - **Act V (`t=84s`):** Pinpoint circular twinkling stars against deep midnight-indigo sky, crisp dark ruined Gothic cathedral silhouette with glowing lancet portal and broken golden halo, and tracked golden title typography.
   - **Refinements for Epoch 8:** Split uber-shader into 5 compile-time `#define ACT_ID` specialized WebGL2 programs to slash shader compilation/register pressure and frame times; add automated GLSL/CSS symbol-table size-coding in `scripts/pack.mjs` to reclaim KB; add Act I floating dust motes + Gothic rose-window tracery, Act IV crisp 3D orbital sparks, wider Act III tunnel bore (`t=48s`), and shift Act V credit lines slightly higher above the horizon glow for 100% text contrast.
+
+---
+
+## Epoch 8 (`epoch-08`) — Compile-Time 5-Act Shader Specialization, GLSL/CSS Size-Coding & Richer Architecture
+- **Status:** PASS (all gates)
+- **Packed Size:** `56,298 / 65,536 bytes` (85.90% utilization, `9,238 bytes` free)
+  - HTML/CSS: `4,016 B` | Shaders: `21,061 B` | JS: `30,980 B`
+- **Audio Stats:** Mastered Epoch 3 track (`Peak -2.58 dBFS`, `RMS -16.83 dBFS`, `BeatAlign 100.0%`).
+- **Frame-Budget Telemetry (SwiftShader 960×540):**
+  - Mean: `631.35 ms` (**3.54× faster** than Epoch 7's `2234.80 ms`!) | P95: `1037.20 ms` | Max: `1697.70 ms`
+  - Per-Act Mean: I `439.4 ms` | II `1038.7 ms` | III `581.1 ms` | IV `702.9 ms` | V `343.1 ms`
+- **Visual Diagnostics (31 keyframes, t=0..90s):**
+  - Mean DR: `0.7243` (+0.0111, best so far) | Sat Entropy: `2.787` (+0.042, best so far) | Max Black: `0.0%` | Max White: `0.0%`
+- **Visual & Engineering Critique:**
+  - Splitting the uber-shader into 5 compile-time `#define ACT_ID` WebGL2 programs cut average frame time by **71.7%** while allowing richer per-act geometry: Act I gained a rotating 12-spoke Gothic rose-window sanctuary halo and rising golden dust motes; Act II gained perimeter escapement ticks; Act III's wider `4.45` bore cleared rib crowding; Act IV gained 3D orbital plasma sparks; Act V gained flying buttresses and razor-sharp credit contrast in the deep midnight starry sky above the spire (`DR=0.81` on `t=84s`).
+  - **Final Epoch 9 polish targets:** Hoist rotation matrices out of Act II's fractal loop & tighten gear bounding shells to halve Act II's `1038 ms` outlier; soften IGN dither & fine film grain so volumetric mist is velvety-smooth; add subtle cross-act transition energy flash; tighten `scripts/pack.mjs` to shrink final file size cleanly below `53 KB`.

@@ -7,7 +7,6 @@ out vec4 fragColor;
 
 uniform vec2 uRes;
 uniform float uTime;
-uniform float uAct;
 uniform float uActT;
 uniform vec4 uAudio1; // x:kick, y:snare, z:bass, w:arp
 uniform vec4 uAudio2; // x:pad, y:lead, z:energy, w:beatPhase

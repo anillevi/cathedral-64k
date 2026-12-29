@@ -47,13 +47,17 @@
     return p;
   }
 
-  const progScene = link(SHADER_QUAD_VERT, SHADER_SCENE_FRAG);
+  const uLocs = (p, ks) => { const m = {}; ks.forEach(k => (m[k] = gl.getUniformLocation(p, k))); return m; };
+  const sKeys = ['uRes','uTime','uActT','uAudio1','uAudio2','uCamPos','uCamTgt','uCamRoll','uFov'];
+  const progActs = [0,1,2,3,4].map(i => {
+    const fs = SHADER_SCENE_FRAG.replace('#version 300 es\n', '#version 300 es\n#define ACT_ID ' + i + '\n');
+    const p = link(SHADER_QUAD_VERT, fs);
+    return { p, u: uLocs(p, sKeys) };
+  });
   const progBloom = link(SHADER_QUAD_VERT, SHADER_BLOOM_FRAG);
   const progPost  = link(SHADER_QUAD_VERT, SHADER_POST_FRAG);
   const vao = gl.createVertexArray();
 
-  const uLocs = (p, ks) => { const m = {}; ks.forEach(k => (m[k] = gl.getUniformLocation(p, k))); return m; };
-  const uS = uLocs(progScene, ['uRes','uTime','uAct','uActT','uAudio1','uAudio2','uCamPos','uCamTgt','uCamRoll','uFov']);
   const uB = uLocs(progBloom, ['uTex','uDir','uPass']);
   const uP = uLocs(progPost,  ['uTex','uBloom','uRes','uTime','uEnergy','uKick','uAct']);
 
@@ -125,13 +129,14 @@
 
     gl.bindVertexArray(vao);
 
-    // Pass 1: HDR Raymarched Scene
+    // Pass 1: Specialized Per-Act HDR Raymarched Scene
+    const actProg = progActs[info.act];
+    const uS = actProg.u;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fbo);
     gl.viewport(0, 0, fbW, fbH);
-    gl.useProgram(progScene);
+    gl.useProgram(actProg.p);
     gl.uniform2f(uS.uRes, fbW, fbH);
     gl.uniform1f(uS.uTime, tc);
-    gl.uniform1f(uS.uAct, info.act);
     gl.uniform1f(uS.uActT, info.actT);
     gl.uniform4f(uS.uAudio1, env.kick, env.snare, env.bass, env.arp);
     gl.uniform4f(uS.uAudio2, env.pad, env.lead, env.energy, env.beatPhase);

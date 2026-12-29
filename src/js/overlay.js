@@ -59,21 +59,21 @@ function drawOverlay(ctx, w, h, t, info, byteCount) {
   // Act V Quiet Horizon & Procedural Credits positioned cleanly in the upper starry midnight sky
   if (t >= 77.5) {
     const a = smoothstep(77.5, 80.2, t) * (1.0 - smoothstep(89.0, 90.0, t) * 0.18);
-    ctx.globalAlpha = a * 0.96;
+    ctx.globalAlpha = a * 0.97;
     ctx.fillStyle = '#fde6b6';
-    ctx.font = `600 ${Math.round(h * 0.046)}px Georgia,serif`;
-    drawTracked(ctx, 'CATHEDRAL OF LAST LIGHT', w * 0.5, h * 0.165, h * 0.008);
-    drawRule(ctx, w * 0.5, h * 0.215, w * 0.22, 'rgba(250,218,155,0.8)');
+    ctx.font = `600 ${Math.round(h * 0.044)}px Georgia,serif`;
+    drawTracked(ctx, 'CATHEDRAL OF LAST LIGHT', w * 0.5, h * 0.125, h * 0.008);
+    drawRule(ctx, w * 0.5, h * 0.172, w * 0.22, 'rgba(250,218,155,0.85)');
 
-    ctx.fillStyle = '#e0eaf8';
-    ctx.font = `500 ${Math.round(h * 0.0185)}px ui-monospace,monospace`;
-    drawTracked(ctx, 'PROCEDURAL WEBGL2 RAYMARCHING  ·  WEB AUDIO SYNTHESIS', w * 0.5, h * 0.255, h * 0.0025);
+    ctx.fillStyle = '#e8f1ff';
+    ctx.font = `500 ${Math.round(h * 0.0175)}px ui-monospace,monospace`;
+    drawTracked(ctx, 'PROCEDURAL WEBGL2 RAYMARCHING  ·  WEB AUDIO SYNTHESIS', w * 0.5, h * 0.208, h * 0.0024);
 
-    ctx.fillStyle = '#b9cbe4';
-    ctx.font = `400 ${Math.round(h * 0.0165)}px ui-monospace,monospace`;
-    drawTracked(ctx, `ZERO DEPENDENCIES  ·  SINGLE HTML  ·  ${byteCount} / 65536 BYTES`, w * 0.5, h * 0.298, h * 0.002);
-    ctx.fillStyle = '#9bb0ce';
-    drawTracked(ctx, '90 SECONDS  ·  120 BPM  ·  5 ACTS  ·  SCHROEDER FDN  ·  ACES BLOOM', w * 0.5, h * 0.338, h * 0.0018);
+    ctx.fillStyle = '#c8daf2';
+    ctx.font = `400 ${Math.round(h * 0.0155)}px ui-monospace,monospace`;
+    drawTracked(ctx, `ZERO DEPENDENCIES  ·  SINGLE HTML  ·  ${byteCount} / 65536 BYTES`, w * 0.5, h * 0.244, h * 0.002);
+    ctx.fillStyle = '#aec4e2';
+    drawTracked(ctx, '90 SECONDS  ·  120 BPM  ·  5 ACTS  ·  SCHROEDER FDN  ·  ACES BLOOM', w * 0.5, h * 0.278, h * 0.0018);
   }
   ctx.restore();
 }
