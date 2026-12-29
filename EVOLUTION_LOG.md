@@ -62,3 +62,20 @@ Automated closed-loop art, audio, purity, and performance evolution ledger acros
 - **Audio Critique & Summary:**
   - Replaced identical L/R comb lengths with decorrelated prime comb/allpass sets per ear (`Stereo Corr: 0.729`), added a dual-bandpass stereo Cathedral Choir Formant layer (`660 Hz` / `1240 Hz`), added Act IV octave shimmer chimes, and sculpted a clear dynamic arc from intimate Emergence (`-20.9 dBFS`) through Supernova climax (`-13.9 dBFS`) down to Quiet Horizon (`-20.6 dBFS`).
   - With the 90-second soundtrack mastered and `26.1 KB` free, Epochs 4–6 now shift focus to full raymarched visual direction.
+
+---
+
+## Epoch 4 (`epoch-04`) — Chiaroscuro PBR Engine, Soft Shadows & Sculpted Acts I–II
+- **Status:** PASS (all gates)
+- **Packed Size:** `46,655 / 65,536 bytes` (71.19% utilization, `18,881 bytes` free)
+  - HTML/CSS: `4,043 B` | Shaders: `13,933 B` | JS Timeline/Synth/Overlay/Main: `28,601 B`
+- **Audio Stats:** Unchanged mastered Epoch 3 track (`Peak -2.58 dBFS`, `RMS -16.83 dBFS`, `BeatAlign 100.0%`).
+- **Frame-Budget Telemetry (SwiftShader 960×540):**
+  - Mean: `1501.18 ms` | P95: `1777.55 ms` | Max: `1844.00 ms` (flagged for Epoch 5 SDF bounding-volume & adaptive-epsilon optimization)
+- **Visual Diagnostics (31 keyframes, t=0..90s):**
+  - Mean DR: `0.6678` (+0.0675 over Epoch 3) | Sat Entropy: `2.401` | Max Black: `0.0%` | Max White: `0.0%`
+- **Visual Keyframe Critique:**
+  - Moving the subtle perceptual shadow toe after gamma encoding eliminated the milky wash across every act while keeping crushed black at `0.0%`.
+  - **Act I (`t=0..15s`):** Fluted brutalist piers, stepped plinths/capitals, Gothic pointed lancet arches, clerestory bays, volumetric diagonal god-rays, and planar water reflections with golden caustics read with strong monumental depth.
+  - **Act II (`t=18..33s`):** Toothed brass gears, glowing gyroscopic astrolabe, and folding fractal vault walls look dramatic (`t=24s`), **but** long gear spokes crossing the center bore clip near the camera at `t=21s, 27s, 30s`.
+  - **Targets for Epoch 5:** Hollow out Act II gear centers so the flight corridor is 100% unobstructed; deeply sculpt Act III (non-Euclidean warped crystal cathedral, thin-film iridescence, volumetric caustics) and Act IV (astrophysical supernova plasma core, braided accretion rings, silhouetted obsidian spires, particle light-streaks, multi-angle beat cuts); optimize SDF bounding volumes & adaptive raymarch epsilon to slash frame time.
