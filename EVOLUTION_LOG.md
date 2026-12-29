@@ -44,3 +44,21 @@ Automated closed-loop art, audio, purity, and performance evolution ledger acros
   - Solved a major Web Audio `OfflineAudioContext` graph-scaling bottleneck: replacing 6,000+ per-note panner/filter/send nodes with 15 persistent filtered stereo instrument buses + a procedural 6-comb/2-allpass Schroeder/FDN convolution IR + true stereo ping-pong delay made 90s offline rendering fast and CPU-light.
   - Wired shared `CHORDS`, `KICK_PAT`, `SNARE_PAT`, `ARP_IDX`, `LEAD_A3/A4` score tables into both `synth.js` and `timeline.js`, plus live `AnalyserNode` FFT blending in `main.js`.
   - **Refinements for Epoch 3:** Sculpt a stronger macro dynamic arc across Acts I→IV→V (Act I currently equals Act II RMS), widen stereo imaging below `0.75` correlation via decorrelated L/R Schroeder IR + cathedral vocal formant bus, and trim synth code verbosity to reclaim byte budget for Epochs 4–7 shaders.
+
+---
+
+## Epoch 3 (`epoch-03`) — Mastered Stereo Arc, Choir Formants & Tightened Synth
+- **Status:** PASS (all gates)
+- **Packed Size:** `39,406 / 65,536 bytes` (60.13% utilization, `26,130 bytes` free; `-2,012 B` vs Epoch 2)
+  - HTML/CSS: `4,043 B` | Shaders: `6,684 B` | JS Timeline: `5,077 B` | JS Synth: `13,622 B` | JS Overlay/Main: `9,902 B`
+- **Audio Spectral & Dynamics Stats (90s WAV @ 44.1 kHz):**
+  - Peak: `-2.58 dBFS` (0 clipped samples) | Overall RMS: `-16.83 dBFS` (+1.61 dB over Epoch 2) | Min active 1s RMS: `-28.15 dBFS`
+  - Stereo Correlation: `0.729` (widened from `0.842`)
+  - Act RMS Arc: I `-20.91` → II `-18.82` → III `-15.57` → IV `-13.91` → V `-20.64 dBFS`
+  - Bands: Sub `16.69%` | Bass `20.52%` | Mid `50.18%` | Upper `6.38%` | Treble `1.57%`
+  - Beat Onset Alignment: `100.0%` (227 onsets) | Act Cut Flux Ratios: `18s=12.73x`, `36s=11.39x`, `56s=11.31x`, `76s=13.91x`
+- **Frame-Budget Telemetry (SwiftShader 960×540):**
+  - Mean: `285.25 ms` | P95: `329.65 ms` | Max: `363.60 ms`
+- **Audio Critique & Summary:**
+  - Replaced identical L/R comb lengths with decorrelated prime comb/allpass sets per ear (`Stereo Corr: 0.729`), added a dual-bandpass stereo Cathedral Choir Formant layer (`660 Hz` / `1240 Hz`), added Act IV octave shimmer chimes, and sculpted a clear dynamic arc from intimate Emergence (`-20.9 dBFS`) through Supernova climax (`-13.9 dBFS`) down to Quiet Horizon (`-20.6 dBFS`).
+  - With the 90-second soundtrack mastered and `26.1 KB` free, Epochs 4–6 now shift focus to full raymarched visual direction.
